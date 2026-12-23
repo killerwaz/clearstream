@@ -14,6 +14,7 @@ from .player import ASPECTS, Player, PlayerUnavailable
 log = logging.getLogger(__name__)
 
 GROUPS = ["Favourites", "Football", "Tennis", "Cricket", "News", "Sports", "Other", "All channels"]
+ALWAYS_SHOWN = ("Favourites", "News", "All channels")     # other groups appear once they have channels
 STATUS_TEXT = {"ok": "● Live", "dead": "✕ Offline", "unknown": "· Not checked"}
 STATUS_RANK = {"ok": 0, "unknown": 1, "dead": 2}
 ALL_COUNTRIES = "All countries"
@@ -185,7 +186,7 @@ class App:
         search = ttk.Entry(top, textvariable=self.search_var, width=26)
         search.pack(side="left", padx=(4, 10))
         self.country_var = tk.StringVar(value=ALL_COUNTRIES)
-        countries = [ALL_COUNTRIES] + [f"{config.COUNTRY_NAMES.get(c, c)} ({c})" for c in self.settings["countries"]]
+        countries = [ALL_COUNTRIES] + [f"{name} ({code})" for code, name in config.COUNTRY_NAMES.items()]
         cb = ttk.Combobox(top, textvariable=self.country_var, values=countries, state="readonly", width=22)
         cb.pack(side="left")
         cb.bind("<<ComboboxSelected>>", lambda e: self.refresh_list())
@@ -196,7 +197,7 @@ class App:
                                      font=("Segoe UI", 11), relief="flat", highlightthickness=0)
         self.group_list.pack(side="left", fill="y")
         self.group_list.bind("<<ListboxSelect>>", lambda e: self._group_selected())
-        self.group = "Football"
+        self.group = "News"
 
         cols = ("fav", "name", "country", "now", "status")
         tree_frame = ttk.Frame(body)
@@ -482,7 +483,7 @@ class App:
     def reload_all(self, force=False):
         self.status_var.set("Loading channel lists…")
         self.pending_loads = 1 + len(self.settings["sources"])
-        self.run_bg(lambda: sources.load_free_channels(self.settings["countries"], force),
+        self.run_bg(lambda: sources.load_free_channels(force),
                     self._free_loaded, self._free_failed)
         for src in self.settings["sources"]:
             self._load_source(src)
@@ -578,7 +579,9 @@ class App:
 
     def _fill_groups(self):
         self.group_list.delete(0, "end")
-        self.visible_groups = [g for g in GROUPS if g != "Other" or self._count("Other")]
+        self.visible_groups = [g for g in GROUPS if g in ALWAYS_SHOWN or self._count(g)]
+        if self.group not in self.visible_groups:
+            self.group = "All channels"
         for g in self.visible_groups:
             self.group_list.insert("end", f"{g}  ({self._count(g)})" if self.channels else g)
         if self.group in self.visible_groups:
@@ -757,6 +760,14 @@ class App:
 
     # --- adding sources -----------------------------------------------------------------------
 
+    def _confirm_rights(self, name):
+        return messagebox.askyesno(
+            "Do you have the right to use this?",
+            f"Only add “{name}” if it comes from a TV provider you subscribe to, or you otherwise have "
+            "permission to watch its channels.\n\n"
+            "“Free sports” and “lifetime” playlists usually contain unlicensed copies of pay channels.\n\n"
+            "Do you have the right to use this source?", icon="warning", default="no")
+
     def _add_source(self, src):
         self.settings["sources"].append(src)
         config.save_settings(self.settings)
@@ -774,6 +785,11 @@ class App:
         if not netutil.is_web_url(d.result["url"]):
             messagebox.showerror("Not a web address", "The address must start with https:// or http://")
             return
+        if sources.is_public_playlist(d.result["url"]):
+            messagebox.showerror("Can't add this playlist", f"Sorry, {sources.PUBLIC_PLAYLIST_MESSAGE}.")
+            return
+        if not self._confirm_rights(d.result["name"]):
+            return
         self._add_source({"id": uuid.uuid4().hex[:8], "type": "m3u_url", "name": d.result["name"],
                           "secret": config.protect({"url": d.result["url"]})})
 
@@ -782,7 +798,8 @@ class App:
                                           filetypes=[("Playlists", "*.m3u *.m3u8"), ("All files", "*.*")])
         if path:
             name = os.path.splitext(os.path.basename(path))[0]
-            self._add_source({"id": uuid.uuid4().hex[:8], "type": "m3u_file", "name": name, "path": path})
+            if self._confirm_rights(name):
+                self._add_source({"id": uuid.uuid4().hex[:8], "type": "m3u_file", "name": name, "path": path})
 
     def add_xtream(self):
         d = FormDialog(self.root, "Add paid service (Xtream)",
@@ -791,7 +808,7 @@ class App:
                        "connection first.",
                        [("Name", "name", False, "My TV service"), ("Server address", "server", False, ""),
                         ("Username", "username", False, ""), ("Password", "password", True, "")])
-        if d.result:
+        if d.result and self._confirm_rights(d.result["name"]):
             secret = {k: d.result[k] for k in ("server", "username", "password")}
             self._add_source({"id": uuid.uuid4().hex[:8], "type": "xtream", "name": d.result["name"],
                               "secret": config.protect(secret)})
@@ -816,7 +833,7 @@ class App:
         win.after(10, lambda: _dark_title_bar(win, App.dark))
         frm = ttk.Frame(win, padding=12)
         frm.pack(fill="both", expand=True)
-        ttk.Label(frm, text="Free (iptv-org): always included, filtered to legitimate free channels.").pack(anchor="w")
+        ttk.Label(frm, text="Built-in: official free channels, streamed from the broadcasters' own servers.").pack(anchor="w")
         lb = tk.Listbox(frm, width=90, height=10)
         lb.pack(fill="both", expand=True, pady=8)
         items = []
@@ -854,12 +871,12 @@ class App:
         messagebox.showinfo(
             "About Clearstream",
             f"Clearstream {__version__} plays TV streams through VLC's official playback engine.\n\n"
-            "• No ads, no tracking, no accounts. It only contacts: the iptv-org channel list "
-            "(github.io), the TV streams you play or check, and any paid service or guide you add.\n"
+            "• No ads, no tracking, no accounts. It only contacts: iptv-org (github.io), to "
+            "look up the built-in channels' current addresses, the TV streams you play or check, and any paid service or guide you add.\n"
             "• It never downloads or runs programs. Playlists are read as plain text; only channel names "
             "and video addresses are used.\n"
-            "• Free channels are filtered: pay-TV sports brands, bare IP addresses, unencrypted links and "
-            "known restream hosts are removed.\n"
+            "• The built-in channels are a short, hand-checked list, streamed from the broadcasters' own "
+            "servers. Public playlist collections can't be added.\n"
             "• Your paid-service details are encrypted with your Windows account.\n\n"
             f"Settings and log: {config.DATA_DIR}")
 
