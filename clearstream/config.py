@@ -14,15 +14,15 @@ CACHE_DIR = os.path.join(DATA_DIR, "cache")
 SETTINGS_PATH = os.path.join(DATA_DIR, "settings.json")
 LOG_PATH = os.path.join(DATA_DIR, "clearstream.log")
 
-# iptv-org country codes for the countries chosen at setup.
+# Country codes used by the built-in channels and by playlists.
 COUNTRY_NAMES = {
     "UK": "United Kingdom", "US": "United States", "IN": "India", "PK": "Pakistan",
     "BD": "Bangladesh", "AU": "Australia", "AE": "UAE", "SA": "Saudi Arabia",
     "QA": "Qatar", "KW": "Kuwait", "BH": "Bahrain", "OM": "Oman",
+    "FR": "France", "DE": "Germany", "JP": "Japan",
 }
 
 DEFAULTS = {
-    "countries": list(COUNTRY_NAMES),
     "favourites": [],
     "sources": [],      # the user's own paid playlists; secrets are DPAPI-encrypted
     "epg_urls": [],     # extra programme-guide (XMLTV) addresses

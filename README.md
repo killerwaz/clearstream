@@ -1,6 +1,6 @@
 # Clearstream
 
-![Clearstream in dark mode: channel groups on the left, the Tennis list in the middle, a live tennis match playing on the right](docs/screenshots.png)
+![Clearstream in dark mode: channel groups on the left, the News list in the middle, and an empty video area on the right](docs/screenshots.png)
 
 > **Quick start** (Windows 10 or 11, 64-bit only)
 > 1. Download **`Clearstream-1.0.0-windows-x64.zip`** from the
@@ -9,10 +9,14 @@
 > 3. Double-click **`Clearstream.exe`**. If Windows says "Windows protected your PC", click
 >    **More info → Run anyway** (the app isn't code-signed). Nothing else to install.
 
-A small TV player for Windows. It shows legitimate free channels, grouped into **Football, Tennis,
-Cricket and News**, plus any paid IPTV service you add later. Video plays through **VLC's playback
+A small TV player for Windows. It comes with a short, hand-checked list of **free news channels**,
+streamed from the broadcasters' own servers, and can also play a TV service you subscribe to. Video plays through **VLC's playback
 engine** (libVLC), the same engine as the VLC media player, so the hard part, smooth playback, is
 handled by proven software rather than something home-made.
+
+> **Note:** the 1.0.0 download was made before the built-in list became hand-checked. It uses an older,
+> automatic filter and shows more channels than this page describes. Until the next release, run
+> Clearstream from the source code (Option B) to get what's described here.
 
 **Why it's built this way:** Python + libVLC gives a reliable, widely used playback engine with only
 *one* small add-on package (VideoLAN's official `python-vlc`). There's very little to install, and
@@ -56,7 +60,7 @@ If Windows shows "Windows protected your PC" for `Setup.bat`, click **More info 
 
 ### When you first open it
 
-Clearstream checks which free channels are working, which takes about a minute. The video area shows
+Clearstream checks which free channels are working, which takes a few seconds. The video area shows
 the progress, and working channels move to the top of each list as they pass. You can start watching
 straight away.
 
@@ -66,7 +70,7 @@ straight away.
 
 | To… | Do this |
 |---|---|
-| Watch a channel | Pick a group on the left (Football, Tennis, Cricket, News, Sports…), then **double-click** a channel |
+| Watch a channel | Pick a group on the left, then **double-click** a channel |
 | Find a channel | Type in **Search** (searches every channel; clear the box to go back to the group) |
 | Show one country only | Use the **All countries** drop-down |
 | Add / remove a favourite | Click the **☆** next to a channel, or the **Add to favourites** button while watching |
@@ -83,7 +87,7 @@ straight away.
   because channels sometimes come back.
 - **· Not checked**: not tested yet.
 
-When the app opens, it checks all free channels in the background (about 1–2 minutes). The checker
+When the app opens, it checks the free channels in the background. The checker
 loads a real piece of video, not just the channel's address, so channels that are **blocked in your
 country** also show as Offline.
 
@@ -105,7 +109,12 @@ the free list has no guide data. You can add a guide address yourself with
 
 ## 3. Adding your paid service later
 
-Only add a service you actually pay for. Your provider gives you **one** of these:
+Only add a service you subscribe to, or one whose channels you otherwise have permission to watch.
+Clearstream asks you to confirm this each time. It also refuses web addresses from well-known public
+playlist collections and free file hosting, because those lists include unlicensed copies of pay
+channels. It can't check every source for you, so the responsibility for what you add is yours.
+
+Your provider gives you **one** of these:
 
 **A) An M3U playlist address** (a long link, often ending in `.m3u` or containing `get.php`)
 → **Sources → Add paid playlist (M3U web address)…**, give it a name, paste the link, **Save**.
@@ -116,7 +125,7 @@ Only add a service you actually pay for. Your provider gives you **one** of thes
 **C) A playlist file** you downloaded from your provider's own website
 → **Sources → Add paid playlist (M3U file on this PC)…**
 
-The channels appear in the same Football / Tennis / Cricket / News groups after a few seconds. Anything
+The channels appear in groups (Football, Tennis, Cricket, News, Sports) after a few seconds. Anything
 that isn't sport or news goes into a group called **Other**. The provider's programme guide loads
 automatically.
 
@@ -131,19 +140,34 @@ automatically.
 
 ---
 
-## 4. What's realistically available for free (the honest part)
+## 4. What's included, and what isn't
 
-Free, legal live coverage of **news** is excellent. Free, legal live coverage of **top-level football,
-tennis and cricket is thin**, because the big leagues and tournaments sell their rights to pay services.
-Here is what the free list gave on 20 October 2026, checked from this PC:
+These are the built-in channels. Each one was checked by hand in December 2026 against two rules: the
+broadcaster streams it free on its own website, and the video comes from the broadcaster's own servers.
 
-| Group | Free channels that worked | What you actually get |
+| Channel | Country | Checked against |
 |---|---|---|
-| **Football** | FIFA+, FIFA+ Women, beIN SPORTS XTRA (+ Spanish), CBS Sports Golazo Network, talkSPORT | Classic matches, documentaries, talk/news shows, some live lower-profile matches. **No live Premier League, Champions League or other top leagues.** |
-| **Tennis** | Tennis Channel (free international version) | Magazine shows, replays, occasional live smaller events. **No live Grand Slams or regular ATP/WTA tour.** |
-| **Cricket** | DD Sports (India's public broadcaster), Cricket Gold (classic matches). *Willow Sports' free channel is US-only and shows as Offline from your location.* | DD Sports carries some India matches, but streams are often blacked out for rights reasons. Mostly classics and highlights otherwise. |
-| **News** | About 325 of 388 channels live: BBC News, GB News, CNBC, Al Jazeera, ABC News (AU), Sky News Australia extras, Indian, Pakistani, Bangladeshi and Gulf news | Good, wide coverage |
-| **Sports** | About 40 channels: MLB, NFL, NHL, PGA Tour, racing, combat sports and more | Mostly US free ad-supported channels |
+| ABC News Live | United States | [Official live page](https://abcnews.go.com/Live) |
+| Africanews English | France | [Official live page](https://www.africanews.com/live/) |
+| Al Arabiya | UAE | [Official live page](https://www.alarabiya.net/live-stream) |
+| Al Hadath | Saudi Arabia | [Official live page](https://www.alhadath.net/live-stream) |
+| Al Jazeera Arabic | Qatar | [Official live page](https://www.aljazeera.net/video/live) |
+| Al Jazeera English | Qatar | [Official live page](https://www.aljazeera.com/live) |
+| Al Jazeera Mubasher | Qatar | [Official live page](https://www.aljazeeramubasher.net/live) |
+| CBS News 24/7 | United States | [Official live page](https://www.cbsnews.com/live/) |
+| Dunya News | Pakistan | [Official live page](https://dunyanews.tv/live/) |
+| DW English | Germany | [Official live page](https://www.dw.com/en/live-tv/channel-english) |
+| Euronews English | France | [Official live page](https://www.euronews.com/live) |
+| France 24 English | France | [Official live page](https://www.france24.com/en/live) |
+| India Today | India | [Official live page](https://www.indiatoday.in/livetv) |
+| NHK World-Japan | Japan | [Official live page](https://www3.nhk.or.jp/nhkworld/en/live_tv/) |
+| Sky News Arabia | UAE | [Official live page](https://www.skynewsarabia.com/livestream) |
+
+Some of them may be blocked in your country, and a broadcaster can change or withdraw its stream at any
+time. Clearstream isn't affiliated with any of them.
+
+**There are no built-in sports channels.** The big leagues and tournaments sell their rights to pay
+services, and no sports channel has met both rules so far.
 
 **Legitimate free sources this app *can't* play.** They use their own apps and websites, not
 IPTV links, and that's the legal way to watch them:
@@ -169,14 +193,14 @@ Most of these are apps or websites rather than IPTV playlists, so you'd watch th
 If a legitimate provider *does* give you an M3U or Xtream login, add it as described in section 3.
 
 **Avoid** "free sports IPTV" playlists, "lifetime" IPTV subscriptions and sites asking you to install
-a special player. Those are the pirated feeds full of malware and trackers that you mentioned.
+a special player. Those are usually pirated feeds, and often carry malware and trackers.
 
 ---
 
 ## 5. How Clearstream keeps you safe
 
 - **No ads, no tracking, no accounts, no telemetry.** It only connects to:
-  1. `iptv-org.github.io`, the public channel list (once a day, over https);
+  1. `iptv-org.github.io`, to look up the built-in channels' current addresses (once a day, over https);
   2. the TV streams you watch or that the checker tests;
   3. any paid service or programme guide **you** add.
 - **It never downloads or runs programs.** Playlists are read as plain text: only channel names, a few
@@ -184,16 +208,12 @@ a special player. Those are the pirated feeds full of malware and trackers that 
   write files to disk) are **ignored**. Only `http`/`https` video addresses are accepted, never local
   files or other link types. VLC's built-in scripting engine is switched off, and VLC is told not to look
   anything up online.
-- **The free list is filtered beyond iptv-org's own blocklist.** iptv-org lists any public stream, and on
-  inspection its sports section mixes official free channels with pirate copies of beIN, Sky Sports, Star
-  Sports, ESPN and others. Clearstream removes:
-  - pay-TV sports brands entirely (they are never legitimately free);
-  - links that use a bare IP address or unencrypted http;
-  - hosts known for restreaming or relays.
-
-  Sports channels must also come from the video platforms that official free channels and broadcasters
-  use. This is a careful filter, not a legal guarantee, but every sports channel that gets through is a
-  recognisable official free channel.
+- **The built-in list is chosen by hand, not collected automatically.** iptv-org lists any public stream,
+  including pirate copies of pay channels, so Clearstream uses it only to look up addresses for the
+  channels in section 4. Everything else on it is ignored, and so is any address that isn't on the
+  broadcaster's own servers.
+- **Public playlist collections are refused**, and adding any other source asks you to confirm you have
+  the right to use it.
 - **https everywhere it's possible**, with full certificate checks. Downloads can't be redirected to an
   insecure address, and every download has a size limit.
 - **One add-on package**, `python-vlc` from the official Python Package Index, installed with a
@@ -231,3 +251,5 @@ the `licences` folder inside the download.
 To build the download yourself: install 64-bit Python and VLC, then run `python tools/build_release.py`
 in this folder. It creates `dist/Clearstream-<version>-windows-x64.zip` using hash-pinned build tools
 (`requirements-build.txt`).
+
+To run the checks on what the app will and won't load: `python -m unittest discover tests`.

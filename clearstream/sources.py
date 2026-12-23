@@ -1,9 +1,8 @@
-"""Channel sources: the curated free list (iptv-org, strictly filtered) and the user's own paid playlists.
+"""Channel sources: a short, hand-checked list of official free channels, and the user's own playlists.
 
 Nothing in a playlist is ever executed. We read names, a few known attributes and http(s) stream
 addresses; every other line (including player options that could write files) is ignored.
 """
-import ipaddress
 import json
 import logging
 import os
@@ -67,82 +66,83 @@ _SPORT = re.compile(r"sport|\bespn\b|\bnfl\b|\bnba\b|\bnhl\b|\bmlb\b|golf|racing
                     r"\bufc\b|\bmma\b|\bwwe\b|\bdazn\b|\btnt\b|\bpga\b|rugby|kabaddi", re.I)
 _SPECIFIC = (("Football", _FOOTBALL), ("Tennis", _TENNIS), ("Cricket", _CRICKET))
 
-# National sports channels that carry cricket without saying so in their name.
-_EXTRA_GROUPS = {"DDSports.in": {"Cricket"}, "PTVSports.pk": {"Cricket"}, "TSports.bd": {"Cricket", "Football"}}
-
-
-def classify(text, news=False, sports=False):
-    groups = set()
-    if news or _NEWS.search(text):
-        groups.add("News")
-    for name, rx in _SPECIFIC:
-        if rx.search(text):
-            groups.add(name)
-    if (sports or _SPORT.search(text)) and not groups.intersection(SPORT_GROUPS):
+def classify(text):
+    groups = {name for name, rx in (("News", _NEWS),) + _SPECIFIC if rx.search(text)}
+    if _SPORT.search(text) and not groups.intersection(SPORT_GROUPS):
         groups.add("Sports")
     return groups or {"Other"}
 
 
-# --- Legitimacy filter for the free list ---------------------------------------------------
+# --- Built-in channels: a short, hand-checked list -------------------------------------------
 #
-# iptv-org lists any publicly reachable stream, and its sports section mixes official free channels
-# with obvious pirate restreams of pay channels. Its own blocklist only covers takedown notices.
-# So for the free list we additionally:
-#   1. require https and a real host name (no bare IP addresses, which are almost always restreams);
-#   2. drop hosts known for restreaming or for running third-party relays;
-#   3. for sports, accept only streams served from the commercial video platforms that free
-#      ad-supported (FAST) channels and broadcasters themselves use;
-#   4. drop pay-TV sports brands entirely, because they are never legitimately free.
-# This is a careful filter, not a legal guarantee; see README "What is realistically available".
+# Every channel here was checked by hand against two rules:
+#   1. the broadcaster itself streams the channel free on its own website (the "official" page);
+#   2. the video comes from the broadcaster's own servers (the "hosts"), not a third party's.
+# iptv-org is used only to look up the current addresses of these channels. Anything it lists that
+# isn't here, or that is served from another host, is ignored. General-purpose hosting services that
+# anyone can rent are never accepted as a whole; only a broadcaster's own named host on them is.
+#
+# To add a channel, check both rules first, then add it with its official page.
 
-_BLOCKED_HOSTS = (
-    "jmp2.uk", "mjh.nz", "githubusercontent.com", "github.io", "onrender.com", "herokuapp.com",
-    "workers.dev", "pages.dev", "glitch.me", "dpdns.org", "ngrok.io", "aynascope.net", "aynaott.com",
-    "bozztv.com", "stmify.com", "rezofoot.tv", "mcquack.net", "iptvperu.tv", "boldmss.com",
-    "nellaiiptv.com", "cc.cd", "playstop.me", "siauliairsavlt.pw", "rabta.stream", "thelegitpro.in",
-    "livelegitpro.in", "jswk.online", "gpcdn.net",
+@dataclass(frozen=True)
+class Vetted:
+    key: str
+    name: str
+    country: str
+    group: str
+    channel: str             # iptv-org channel id
+    hosts: tuple             # exact host names, or a domain the broadcaster owns
+    official: str            # the broadcaster's own live page
+    feed: str = ""           # iptv-org feed, where one id covers several languages
+
+
+VETTED = (
+    Vetted("abc-news-live", "ABC News Live", "US", "News", "ABCNewsLive1.us",
+           ("abcnews-livestreams.akamaized.net", "abcnews-streams.akamaized.net"), "https://abcnews.go.com/Live"),
+    Vetted("africanews", "Africanews English", "FR", "News", "AfricanewsEnglish.fr",
+           ("cdn-euronews.akamaized.net",), "https://www.africanews.com/live/"),
+    Vetted("al-arabiya", "Al Arabiya", "AE", "News", "Alarabiya.ae",
+           ("alarabiya.net",), "https://www.alarabiya.net/live-stream"),
+    Vetted("al-hadath", "Al Hadath", "SA", "News", "AlHadath.sa",
+           ("alarabiya.net",), "https://www.alhadath.net/live-stream"),
+    Vetted("al-jazeera-arabic", "Al Jazeera Arabic", "QA", "News", "AlJazeera.qa",
+           ("getaj.net",), "https://www.aljazeera.net/video/live", "Arabic"),
+    Vetted("al-jazeera-english", "Al Jazeera English", "QA", "News", "AlJazeera.qa",
+           ("getaj.net",), "https://www.aljazeera.com/live", "English"),
+    Vetted("al-jazeera-mubasher", "Al Jazeera Mubasher", "QA", "News", "AlJazeeraMubasher.qa",
+           ("getaj.net",), "https://www.aljazeeramubasher.net/live"),
+    Vetted("cbs-news", "CBS News 24/7", "US", "News", "CBSNews247.us",
+           ("cbsnews.com",), "https://www.cbsnews.com/live/"),
+    Vetted("dunya-news", "Dunya News", "PK", "News", "DunyaNews.pk",
+           ("dunyanews.tv",), "https://dunyanews.tv/live/"),
+    Vetted("dw-english", "DW English", "DE", "News", "DW.de",
+           ("dwamdstream102.akamaized.net",), "https://www.dw.com/en/live-tv/channel-english", "English"),
+    Vetted("euronews-english", "Euronews English", "FR", "News", "EuronewsEnglish.fr",
+           ("cdn-euronews.akamaized.net",), "https://www.euronews.com/live"),
+    Vetted("france-24-english", "France 24 English", "FR", "News", "France24.fr",
+           ("france24.com",), "https://www.france24.com/en/live", "English"),
+    Vetted("india-today", "India Today", "IN", "News", "IndiaToday.in",
+           ("indiatodaylive.akamaized.net",), "https://www.indiatoday.in/livetv"),
+    Vetted("nhk-world", "NHK World-Japan", "JP", "News", "NHKWorldJapan.jp",
+           ("nhkworld.jp",), "https://www3.nhk.or.jp/nhkworld/en/live_tv/"),
+    Vetted("sky-news-arabia", "Sky News Arabia", "AE", "News", "SkyNewsArabia.ae",
+           ("skynewsarabia.com",), "https://www.skynewsarabia.com/livestream"),
 )
-_TRUSTED_SPORTS_HOSTS = (
-    "amagi.tv", "wurl.com", "wurl.tv", "tubi.video", "tubi.io", "cbsivideo.com", "dai.google.com",
-    "nbcuni.com", "brightcove.com", "akamaized.net", "akamaihd.net", "cloudfront.net", "mangomolo.com",
-    "mgmlcdn.com", "frequency.stream", "getpublica.com", "klowdtv.com", "sofast.tv", "amazonaws.com",
-    "zype.com", "transmit.live", "uplynk.com", "streamlock.net", "wowza.com", "cdn77.org",
-    "vgcdn.net", "itworkscdn.net", "streamhoster.com",
-)
-_PAY_TV = re.compile(
-    r"\bsky sports\b|\bbein sports(?! xtra)\b|star sports|sony (sports|ten|six)|\bten (sports|cricket)\b|"
-    r"\bespn(?!8)|fox sports [12]\b|\bfs1\b|nfl network|nba tv|\bmsg\b|usa network|wwe network|setanta|"
-    r"dsports|tnt sports|\bbt sport|eurosport|\bdazn(?! combat)|^willow( hd)?$|\bmutv\b|supersport|"
-    r"sportsnet|\btsn\b|fox deportes|golf channel|premier sports|viaplay|unite8|^m sports$|one golf|"
-    r"^pk sports$|^t sports$|ptv sports|ad sports|abu dhabi sports|\bssc\b|kayo|optus sport", re.I)
 
 
 def _host_matches(host, suffixes):
     return any(host == s or host.endswith("." + s) for s in suffixes)
 
 
-def _is_ip(host):
-    try:
-        ipaddress.ip_address(host.strip("[]"))
-        return True
-    except ValueError:
-        return False
+def _official_stream(v, s):
+    url = (s.get("url") or "").strip()
+    return (s.get("channel") == v.channel and (not v.feed or s.get("feed") == v.feed)
+            and url.lower().startswith("https://") and _host_matches(netutil.host_of(url), v.hosts)
+            # A stream that only answers to a disguised player isn't being offered to this one.
+            and not s.get("referrer") and not s.get("user_agent"))
 
 
-def free_stream_allowed(name, is_sports, url):
-    if not url.lower().startswith("https://"):
-        return False
-    host = netutil.host_of(url)
-    if not host or _is_ip(host) or _host_matches(host, _BLOCKED_HOSTS):
-        return False
-    if _PAY_TV.search(name):
-        return False
-    if is_sports and not _host_matches(host, _TRUSTED_SPORTS_HOSTS):
-        return False
-    return True
-
-
-# --- Free list (iptv-org public API) -------------------------------------------------------
+# --- Current addresses for the built-in channels (iptv-org public API) -----------------------
 
 def _iptv_org(name, force):
     path = os.path.join(config.CACHE_DIR, f"iptvorg_{name}.json")
@@ -164,49 +164,45 @@ def _iptv_org(name, force):
         raise
 
 
-def load_free_channels(countries, force=False):
-    channels = _iptv_org("channels", force)
+def _bitrate(url):
+    """The bitrate in addresses such as master_2300.m3u8; the all-qualities address counts as highest."""
+    m = re.search(r"_(\d+)\.m3u8", url)
+    return int(m.group(1)) if m else 10 ** 9
+
+
+def load_free_channels(force=False):
     streams = _iptv_org("streams", force)
     blocked = {b.get("channel") for b in _iptv_org("blocklist", force)}
-    wanted = set(countries)
-    by_id = {}
-    for c in channels:
-        if (c.get("country") in wanted and not c.get("is_nsfw") and not c.get("closed")
-                and c.get("id") not in blocked
-                and ({"news", "sports"} & set(c.get("categories") or []))):
-            by_id[c["id"]] = c
-
-    result = {}
-    for s in streams:
-        c = by_id.get(s.get("channel"))
-        url = (s.get("url") or "").strip()
-        if not c or not netutil.is_web_url(url):
+    result = []
+    for v in VETTED:
+        if v.channel in blocked:     # the rights holder asked iptv-org to stop listing it
             continue
-        cats = set(c.get("categories") or [])
-        name = c.get("name") or c["id"]
-        if not free_stream_allowed(name, "sports" in cats, url):
-            continue
-        ch = result.get(c["id"])
-        if ch is None:
-            text = " ".join([name] + list(c.get("alt_names") or []))
-            groups = classify(text, news="news" in cats, sports="sports" in cats)
-            groups |= _EXTRA_GROUPS.get(c["id"], set())
-            if groups & set(SPORT_GROUPS):
-                groups.discard("Sports")
-            groups.discard("Other")
-            ch = result[c["id"]] = Channel(key="free:" + c["id"], name=name, country=c["country"],
-                                           groups=groups, source="Free (iptv-org)", free=True,
-                                           epg_id=c["id"])
-        if any(x.url == url for x in ch.streams):
-            continue
-        ch.streams.append(Stream(url=url, user_agent=s.get("user_agent") or "",
-                                 referrer=s.get("referrer") or "", note=", ".join(s.get("labels") or [])))
-    for ch in result.values():   # streams the list already flags as geo-blocked go last
-        ch.streams.sort(key=lambda x: "Geo-blocked" in x.note)
-    return list(result.values())
+        ch = Channel(key="free:" + v.key, name=v.name, country=v.country, groups={v.group},
+                     source="Free (official stream)", free=True, epg_id=v.channel)
+        for s in streams:
+            url = (s.get("url") or "").strip()
+            if _official_stream(v, s) and not any(x.url == url for x in ch.streams):
+                ch.streams.append(Stream(url=url, note=", ".join(s.get("labels") or [])))
+        ch.streams.sort(key=lambda x: ("Geo-blocked" in x.note, -_bitrate(x.url)))
+        if ch.streams:
+            result.append(ch)
+    return result
 
 
 # --- The user's own playlists ----------------------------------------------------------------
+
+# Public playlist collections and the free hosting they live on. They mix official channels with
+# unlicensed copies of pay channels, and no TV provider issues its customers' playlists from here.
+_PUBLIC_PLAYLIST_HOSTS = (
+    "github.io", "github.com", "githubusercontent.com", "gitlab.io", "gitlab.com", "bitbucket.org",
+    "pastebin.com", "mjh.nz", "jmp2.uk", "iptvcat.com", "freem3u.xyz",
+)
+PUBLIC_PLAYLIST_MESSAGE = ("this is a public playlist collection, not a TV provider. These lists include "
+                           "unlicensed copies of pay channels, so Clearstream doesn't load them")
+
+
+def is_public_playlist(url):
+    return _host_matches(netutil.host_of(url), _PUBLIC_PLAYLIST_HOSTS)
 
 _ATTR = re.compile(r'([\w-]+)="([^"]*)"')
 _NOISE = re.compile(r"\(.*?\)|\[.*?\]|\b(f?hd|uhd|sd|4k|hevc|h\.?26[45]|\d{3,4}p|\d+fps|backup|alt|vip|raw)\b",
@@ -284,6 +280,8 @@ def parse_m3u(text, source_id, source_name):
 
 
 def _load_m3u_url(src, secret):
+    if is_public_playlist(secret["url"]):     # also stops ones saved by earlier versions
+        raise netutil.FetchError(PUBLIC_PLAYLIST_MESSAGE)
     last = None
     for url in netutil.https_first(secret["url"]):
         try:
