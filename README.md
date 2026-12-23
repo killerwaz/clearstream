@@ -3,20 +3,19 @@
 ![Clearstream in dark mode: channel groups on the left, the News list in the middle, and an empty video area on the right](docs/screenshots.png)
 
 > **Quick start** (Windows 10 or 11, 64-bit only)
-> 1. Download **`Clearstream-1.0.0-windows-x64.zip`** from the
+> 1. Download **`Clearstream-1.1.0-windows-x64.zip`** from the
 >    [latest release](https://github.com/killerwaz/clearstream/releases/latest).
 > 2. Right-click the zip, choose **Extract All…**, and open the extracted **Clearstream** folder.
 > 3. Double-click **`Clearstream.exe`**. If Windows says "Windows protected your PC", click
 >    **More info → Run anyway** (the app isn't code-signed). Nothing else to install.
 
 A small TV player for Windows. It comes with a short, hand-checked list of **free news channels**,
-streamed from the broadcasters' own servers, and can also play a TV service you subscribe to. Video plays through **VLC's playback
-engine** (libVLC), the same engine as the VLC media player, so the hard part, smooth playback, is
-handled by proven software rather than something home-made.
+streamed from the broadcasters' own servers, and can also play a TV service you subscribe to. Video
+plays through **VLC's playback engine** (libVLC), the same engine as the VLC media player, so the hard
+part, smooth playback, is handled by proven software rather than something home-made.
 
-> **Note:** the 1.0.0 download was made before the built-in list became hand-checked. It uses an older,
-> automatic filter and shows more channels than this page describes. Until the next release, run
-> Clearstream from the source code (Option B) to get what's described here.
+> **Using 1.0.0?** Please update. That version picked its channels with an automatic filter; 1.1.0
+> replaces it with the hand-checked list described here.
 
 **Why it's built this way:** Python + libVLC gives a reliable, widely used playback engine with only
 *one* small add-on package (VideoLAN's official `python-vlc`). There's very little to install, and
@@ -37,7 +36,7 @@ Each release lists a **SHA-256** checksum. If you want to confirm your download 
 run this in PowerShell and compare the result:
 
 ```powershell
-Get-FileHash .\Clearstream-1.0.0-windows-x64.zip
+Get-FileHash .\Clearstream-1.1.0-windows-x64.zip
 ```
 
 ### Option B: run it from the source code (about 10 minutes)
